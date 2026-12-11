@@ -1,0 +1,10 @@
+.venv/
+target/
+__pycache__/
+*.pyc
+report.json
+.env
+frontend/.next/
+frontend/node_modules/
+frontend/.env.local
+frontend/tsconfig.tsbuildinfo

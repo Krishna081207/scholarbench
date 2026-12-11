@@ -1,0 +1,14 @@
+[
+  {
+    "source": "policy/logging",
+    "text": "Support application logs are retained for 30 days. Security audit logs are retained for 365 days. Access to either log type is limited to the operations team."
+  },
+  {
+    "source": "policy/backup",
+    "text": "Production database backups run every 24 hours. Backups are retained for 14 days. The recovery team tests a restore once per quarter."
+  },
+  {
+    "source": "policy/escalation",
+    "text": "Critical incidents must be acknowledged within 15 minutes. The incident commander updates the status page every 30 minutes until the incident is resolved."
+  }
+]

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rust-langgraph-rag-eval"
+version = "0.1.0"
+description = "LangGraph RAG use cases and benchmark for a Rust ingestion API"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "httpx>=0.27,<1",
+  "langchain-core>=0.3,<2",
+  "langchain-ollama>=0.3,<2",
+  "langgraph>=0.4,<2",
+  "uvicorn>=0.30,<1",
+]
+
+[tool.setuptools.packages.find]
+include = ["rag_eval*"]
