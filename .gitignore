@@ -2,6 +2,7 @@
 target/
 __pycache__/
 *.pyc
+*.egg-info/
 report.json
 .env
 frontend/.next/

@@ -5,9 +5,10 @@ This project keeps the data plane in Rust and the RAG use cases in Python.
 | Component | Responsibility |
 | --- | --- |
 | Rust / Axum | HTTP ingestion and search interface, text chunking, Ollama embeddings, Qdrant writes and queries |
-| Python / LangGraph | Retrieve → answer workflow using LangChain's Ollama chat integration |
-| Python evaluator | Run a JSONL benchmark and report retrieval recall, answer checks, refusal checks, and latency |
-| Next.js / TypeScript | Server rendered workbench page with ingestion, Q&A, and benchmark controls |
+| Rust agent | Retrieve from the same Qdrant collection and call Ollama's chat API |
+| Python / LangGraph agent | Retrieve through Rust, then answer with LangChain's Ollama chat integration |
+| Python evaluator | Run both agents on each JSONL case and report paired retrieval, answer, refusal, and latency checks |
+| Next.js / TypeScript | Server rendered workbench with ingestion, agent selection, and side-by-side evaluation |
 
 The same Rust embedding endpoint is used for indexing and queries, so Python never creates vectors. The sample use case is an internal policy knowledge base.
 
@@ -43,6 +44,7 @@ python -m venv .venv
 pip install -e .
 python -m rag_eval ingest examples/documents.json
 python -m rag_eval ask "How long are support logs kept?"
+python -m rag_eval ask "How long are support logs kept?" --agent rust
 python -m rag_eval evaluate examples/cases.jsonl --output report.json
 python -m uvicorn rag_eval.api:app --host 127.0.0.1 --port 8000
 ```
@@ -55,7 +57,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. The web UI can ingest plain text, ask questions, and run a JSON benchmark. The initial page content and metadata are server rendered; interactive workbench controls run on the client. Next.js route handlers forward requests to the local Rust and Python services. Set `RUST_API_URL` and `PYTHON_API_URL` in `frontend/.env.local` if you use nondefault ports (see `frontend/.env.example`).
+Open `http://localhost:3000`. The web UI can ingest plain text, ask either agent, and compare both on a JSON benchmark. The initial page content and metadata are server rendered; interactive workbench controls run on the client. Next.js route handlers forward requests to the local Rust and Python services. Set `RUST_API_URL` and `PYTHON_API_URL` in `frontend/.env.local` if you use nondefault ports (see `frontend/.env.example`).
 
 Ollama may already be running as a desktop service; run `ollama serve` only if it is not. The first ingestion creates the Qdrant collection with the embedding model's actual vector size.
 
@@ -64,8 +66,9 @@ Ollama may already be running as a desktop service; run `ollama serve` only if i
 - `GET /health` — process health
 - `POST /documents` — `{"source":"policy/logging","text":"..."}`; returns chunk count
 - `POST /search` — `{"query":"...","limit":4}`; returns source, text, chunk index, and score
-- Python `POST /ask` — `{"question":"..."}`; returns answer and retrieved chunks
-- Python `POST /evaluate` — `{"cases":[...]}`; returns aggregate and per-case metrics
+- `POST /agent` — `{"question":"..."}`; Rust retrieval and Ollama answer, returning answer and retrieved chunks
+- Python `POST /ask` — `{"question":"...","agent":"python"}` or `"rust"`; returns answer and retrieved chunks
+- Python `POST /evaluate` — `{"cases":[...]}`; returns paired aggregate and per-case metrics
 
 `POST /documents` uses stable point IDs for the same source and chunk position, so reingesting those chunks replaces them. For a real document replacement that shrinks or is deleted, add a source cleanup operation before relying on this API as a production index.
 
@@ -73,7 +76,11 @@ Environment variables: `BIND_ADDR` (default `127.0.0.1:8080`), `OLLAMA_URL` (def
 
 ## Evaluation contract
 
-Each JSONL case has `question`, `expected_sources`, and `expected_answer_terms`. Optional `should_refuse` checks questions absent from the index. `retrieval_hit` means at least one expected source appeared among the retrieved chunks; `answer_terms_pass` means every specified term appeared in the answer. These are transparent smoke metrics, not a semantic correctness or faithfulness guarantee. The report includes per-case output so failures can be reviewed. Replace or augment these checks with a calibrated human or model grader for higher-stakes evaluation.
+Each JSONL case has `question`, `expected_sources`, and `expected_answer_terms`. Optional `should_refuse` checks questions absent from the index. Each case runs through both agents, alternating their execution order across cases. Both agents use the same Rust embedding and Qdrant search path, `CHAT_MODEL`, retrieval limit of four, and system prompt. `retrieval_hit` means at least one expected source appeared among the retrieved chunks; mean reciprocal rank rewards an expected source appearing earlier; `answer_terms_pass` means every specified term appeared in the answer. Latency includes retrieval and generation for each agent.
+
+These are transparent smoke metrics, not a semantic correctness or faithfulness guarantee. The report includes both answers so you can make a manual judgment. Use more representative cases and repeated runs before choosing an implementation; model warmup and system load can affect latency. The two paths compare orchestration overhead and behavior, not embedding or database performance.
+
+The [UI brief](docs/ui-brief.md) defines the Figma handoff, including desktop and mobile frames and the metric display requirements.
 
 ## References
 

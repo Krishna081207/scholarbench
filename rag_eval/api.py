@@ -1,9 +1,11 @@
 """HTTP use-case adapter for the Next.js UI."""
 
+from typing import Literal
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-from rag_eval.__main__ import build_graph, evaluate_cases
+from rag_eval.__main__ import evaluate_cases, run_agent
 
 
 app = FastAPI(title="LangGraph RAG use cases")
@@ -11,6 +13,7 @@ app = FastAPI(title="LangGraph RAG use cases")
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4096)
+    agent: Literal["python", "rust"] = "python"
 
 
 class EvaluationCase(BaseModel):
@@ -31,8 +34,7 @@ def health() -> dict:
 
 @app.post("/ask")
 def ask(request: AskRequest) -> dict:
-    result = build_graph().invoke({"question": request.question})
-    return {"answer": result["answer"], "hits": result["hits"]}
+    return run_agent(request.agent, request.question)
 
 
 @app.post("/evaluate")

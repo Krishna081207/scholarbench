@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 type Tab = "ask" | "ingest" | "evaluate";
+type AgentName = "python" | "rust";
 type Hit = { source: string; text: string; chunk_index: number; score: number };
 type AskResult = { answer: string; hits: Hit[] };
 type IngestResult = { source: string; chunks: number };
@@ -15,19 +16,23 @@ type EvaluationRow = {
   refusal_pass: boolean | null;
   latency_ms: number;
 };
-type EvaluationReport = {
-  cases: number;
+type AgentSummary = {
   retrieval_hit_rate: number | null;
+  mean_reciprocal_rank: number | null;
   answer_terms_pass_rate: number | null;
   refusal_pass_rate: number | null;
   mean_latency_ms: number;
   results: EvaluationRow[];
 };
+type EvaluationReport = { cases: number; agents: Record<AgentName, AgentSummary> };
 
 const sampleCases = [
   { question: "How long are support application logs retained?", expected_sources: ["policy/logging"], expected_answer_terms: ["30 days"] },
   { question: "How often do production database backups run?", expected_sources: ["policy/backup"], expected_answer_terms: ["24 hours"] },
   { question: "How quickly must a critical incident be acknowledged?", expected_sources: ["policy/escalation"], expected_answer_terms: ["15 minutes"] },
+  { question: "How long are security audit logs retained?", expected_sources: ["policy/logging"], expected_answer_terms: ["365 days"] },
+  { question: "How often does the recovery team test a restore?", expected_sources: ["policy/backup"], expected_answer_terms: ["quarter"] },
+  { question: "What is the company cafeteria menu on Friday?", should_refuse: true },
 ];
 
 async function postJson<T>(path: string, payload: unknown): Promise<T> {
@@ -52,6 +57,7 @@ function percentage(value: number | null) {
 export function Workbench() {
   const [tab, setTab] = useState<Tab>("ask");
   const [question, setQuestion] = useState("");
+  const [agent, setAgent] = useState<AgentName>("python");
   const [source, setSource] = useState("");
   const [documentText, setDocumentText] = useState("");
   const [casesText, setCasesText] = useState(JSON.stringify(sampleCases, null, 2));
@@ -77,7 +83,7 @@ export function Workbench() {
   async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAskResult(null);
-    await run(async () => setAskResult(await postJson<AskResult>("/api/ask", { question: question.trim() })));
+    await run(async () => setAskResult(await postJson<AskResult>("/api/ask", { question: question.trim(), agent })));
   }
 
   async function ingest(event: FormEvent<HTMLFormElement>) {
@@ -125,8 +131,12 @@ export function Workbench() {
           {tab === "ask" && (
             <div role="tabpanel">
               <div className="panelHeading"><span className="stepNumber">02 / QUERY</span><h3>Ask your knowledge base</h3>
-                <p>LangGraph retrieves the closest chunks and answers from the supplied context.</p></div>
+                <p>Choose an agent runtime. Both use Rust embeddings, Qdrant search, and the same Ollama chat model.</p></div>
               <form onSubmit={ask}>
+                <fieldset className="agentPicker"><legend>Agent runtime</legend>
+                  <label><input type="radio" name="agent" value="python" checked={agent === "python"} onChange={() => setAgent("python")} /><span><strong>Python</strong><small>LangGraph + LangChain</small></span></label>
+                  <label><input type="radio" name="agent" value="rust" checked={agent === "rust"} onChange={() => setAgent("rust")} /><span><strong>Rust</strong><small>Axum orchestration</small></span></label>
+                </fieldset>
                 <label htmlFor="question">Your question</label>
                 <div className="questionRow">
                   <input id="question" value={question} onChange={(event) => setQuestion(event.target.value)}
@@ -135,7 +145,7 @@ export function Workbench() {
                 </div>
               </form>
               {askResult && <div className="resultBlock" aria-live="polite">
-                <div className="resultLabel">ANSWER</div><p className="answerText">{askResult.answer}</p>
+                <div className="resultLabel">AGENT ANSWER</div><p className="answerText">{askResult.answer}</p>
                 <div className="sourcesHeading">RETRIEVED SOURCES <span>{askResult.hits.length} chunks</span></div>
                 {askResult.hits.length ? <div className="sourceList">{askResult.hits.map((hit, index) =>
                   <details key={`${hit.source}-${hit.chunk_index}-${index}`} className="sourceItem">
@@ -170,8 +180,8 @@ export function Workbench() {
 
           {tab === "evaluate" && (
             <div role="tabpanel">
-              <div className="panelHeading"><span className="stepNumber">03 / MEASURE</span><h3>Test what your RAG returns</h3>
-                <p>Run benchmark questions and inspect retrieval, answer terms, and response time.</p></div>
+              <div className="panelHeading"><span className="stepNumber">03 / MEASURE</span><h3>Compare agent runtimes</h3>
+                <p>Run every case through Python and Rust with the same index, embedding model, chat model, and prompt.</p></div>
               <form onSubmit={evaluate} className="stackedForm">
                 <label htmlFor="cases">Benchmark cases <small>JSON array · up to 20 cases</small></label>
                 <textarea id="cases" className="codeInput" value={casesText} onChange={(event) => setCasesText(event.target.value)} rows={11} spellCheck={false} required />
@@ -179,17 +189,26 @@ export function Workbench() {
                   <button className="primaryButton" type="submit" disabled={busy}>{busy ? "Evaluating…" : "Run benchmark →"}</button></div>
               </form>
               {report && <div className="report" aria-live="polite">
-                <div className="resultLabel">EVALUATION REPORT · {report.cases} CASES</div>
-                <div className="metrics">
-                  <div><span>Retrieval hit</span><strong>{percentage(report.retrieval_hit_rate)}</strong></div>
-                  <div><span>Answer terms</span><strong>{percentage(report.answer_terms_pass_rate)}</strong></div>
-                  <div><span>Mean latency</span><strong>{(report.mean_latency_ms / 1000).toFixed(1)}s</strong></div>
+                <div className="resultLabel">PAIRED EVALUATION · {report.cases} CASES PER AGENT</div>
+                <div className="comparisonGrid">
+                  {(["python", "rust"] as const).map((name) => <div className="agentCard" key={name}>
+                    <div className="agentCardTitle"><span>{name === "python" ? "PY" : "RS"}</span><div><strong>{name === "python" ? "Python agent" : "Rust agent"}</strong><small>{name === "python" ? "LangGraph + LangChain" : "Axum + Ollama API"}</small></div></div>
+                    <div className="metricLine"><span>Answer terms</span><strong>{percentage(report.agents[name].answer_terms_pass_rate)}</strong></div>
+                    <div className="metricLine"><span>Retrieval hit</span><strong>{percentage(report.agents[name].retrieval_hit_rate)}</strong></div>
+                    <div className="metricLine"><span>Mean reciprocal rank</span><strong>{report.agents[name].mean_reciprocal_rank?.toFixed(2) ?? "—"}</strong></div>
+                    <div className="metricLine"><span>Refusal check</span><strong>{percentage(report.agents[name].refusal_pass_rate)}</strong></div>
+                    <div className="metricLine"><span>Mean latency</span><strong>{(report.agents[name].mean_latency_ms / 1000).toFixed(1)}s</strong></div>
+                  </div>)}
                 </div>
-                {report.results.map((row, index) => <details key={`${row.question}-${index}`} className="caseItem">
-                  <summary><span>{row.question}</span><span className={row.retrieval_hit === false || row.answer_terms_pass === false || row.refusal_pass === false ? "failPill" : "passPill"}>
-                    {row.retrieval_hit === false || row.answer_terms_pass === false || row.refusal_pass === false ? "Review" : "Pass"}</span></summary>
-                  <p>{row.answer}</p><small>Sources: {row.retrieved_sources.join(", ") || "none"} · {row.latency_ms} ms</small>
-                </details>)}
+                <p className="metricNote">These benchmark checks are a starting point. Review each answer before deciding which runtime performs better.</p>
+                {report.agents.python.results.map((pythonRow, index) => {
+                  const rustRow = report.agents.rust.results[index];
+                  return <details key={`${pythonRow.question}-${index}`} className="caseItem">
+                    <summary><span>{pythonRow.question}</span><span>Compare answers ↓</span></summary>
+                    <div className="pairedAnswers"><div><b>PYTHON</b><p>{pythonRow.answer}</p><small>{pythonRow.latency_ms} ms · {pythonRow.retrieved_sources.join(", ") || "no sources"}</small></div>
+                      <div><b>RUST</b><p>{rustRow.answer}</p><small>{rustRow.latency_ms} ms · {rustRow.retrieved_sources.join(", ") || "no sources"}</small></div></div>
+                  </details>;
+                })}
               </div>}
             </div>
           )}

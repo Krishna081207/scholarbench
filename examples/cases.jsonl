@@ -1,3 +1,6 @@
 {"question":"How long are support application logs retained?","expected_sources":["policy/logging"],"expected_answer_terms":["30 days"]}
 {"question":"How often do production database backups run?","expected_sources":["policy/backup"],"expected_answer_terms":["24 hours"]}
 {"question":"How quickly must a critical incident be acknowledged?","expected_sources":["policy/escalation"],"expected_answer_terms":["15 minutes"]}
+{"question":"How long are security audit logs retained?","expected_sources":["policy/logging"],"expected_answer_terms":["365 days"]}
+{"question":"How often does the recovery team test a restore?","expected_sources":["policy/backup"],"expected_answer_terms":["quarter"]}
+{"question":"What is the company cafeteria menu on Friday?","should_refuse":true}
