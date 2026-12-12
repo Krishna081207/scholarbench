@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RAG Workbench | Ingest, Ask & Evaluate",
+  title: "ScholarBench | Research Workspace",
   description:
-    "A Rust and LangGraph RAG workbench for document ingestion, grounded answers, and benchmark evaluation.",
-  applicationName: "RAG Workbench",
+    "Find research papers, build a PDF library, ask questions, and verify answers against cited pages.",
+  applicationName: "ScholarBench",
   keywords: ["RAG evaluation", "LangGraph", "LangChain", "Rust", "vector search"],
 };
 
