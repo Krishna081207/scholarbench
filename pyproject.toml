@@ -13,6 +13,7 @@ dependencies = [
   "langchain-core>=0.3,<2",
   "langchain-ollama>=0.3,<2",
   "langgraph>=0.4,<2",
+  "pypdf>=6,<7",
   "uvicorn>=0.30,<1",
 ]
 
