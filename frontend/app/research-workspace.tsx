@@ -47,7 +47,28 @@ export function ResearchWorkspace() {
   const [synthesizing, setSynthesizing] = useState(false);
   const [passage, setPassage] = useState<Passage>();
   const fileInput = useRef<HTMLInputElement>(null);
-  const activeTurn = turns.at(-1);
+  const askVersion = useRef(0);
+  const synthesisVersion = useRef(0);
+  const activeTurn = pendingAnswer ? undefined : turns.at(-1);
+
+  function clearChat() {
+    askVersion.current += 1;
+    setTurns([]);
+    setQuestion("");
+    setPendingQuestion("");
+    setPendingAnswer(false);
+    setAskError("");
+    setPassage(undefined);
+  }
+
+  function clearSynthesis() {
+    synthesisVersion.current += 1;
+    setSynthesis(undefined);
+    setSynthesisTopic("");
+    setSynthesisError("");
+    setSynthesizing(false);
+    setPassage(undefined);
+  }
   const titleOf = (source: string) => papers.find((paper) => paper.source === source)?.title ?? source;
   const selectedCount = selected.length;
   const pageCounts = new Map(papers.map((paper) => [paper.source, paper.page_count]));
@@ -170,6 +191,7 @@ export function ResearchWorkspace() {
     event.preventDefault();
     const value = question.trim();
     if (!value || !selectedCount || pendingAnswer) return;
+    const version = ++askVersion.current;
     setPendingAnswer(true);
     setPendingQuestion(value);
     setAskError("");
@@ -177,13 +199,16 @@ export function ResearchWorkspace() {
       const result = await postJson<Answer>("/api/ask", {
         question: value, agent, sources: selected, history: turns.slice(-3).map((turn) => turn.question),
       });
+      if (version !== askVersion.current) return;
       setTurns((current) => [...current, { ...result, question: value, agent }]);
       setQuestion("");
     } catch (error) {
-      setAskError(describeError(error));
+      if (version === askVersion.current) setAskError(describeError(error));
     } finally {
-      setPendingAnswer(false);
-      setPendingQuestion("");
+      if (version === askVersion.current) {
+        setPendingAnswer(false);
+        setPendingQuestion("");
+      }
     }
   }
 
@@ -191,6 +216,8 @@ export function ResearchWorkspace() {
     event.preventDefault();
     const topic = synthesisTopic.trim();
     if (!topic || selectedCount < 2 || selectedCount > 6 || synthesizing) return;
+    const version = ++synthesisVersion.current;
+    setSynthesis(undefined);
     setSynthesizing(true);
     setSynthesisError("");
     try {
@@ -198,11 +225,11 @@ export function ResearchWorkspace() {
       const result = await postJson<Answer>("/api/ask", {
         question, agent, sources: selected, group_by_source: true,
       });
-      setSynthesis({ ...result, question: topic, agent });
+      if (version === synthesisVersion.current) setSynthesis({ ...result, question: topic, agent });
     } catch (error) {
-      setSynthesisError(describeError(error));
+      if (version === synthesisVersion.current) setSynthesisError(describeError(error));
     } finally {
-      setSynthesizing(false);
+      if (version === synthesisVersion.current) setSynthesizing(false);
     }
   }
 
@@ -364,7 +391,7 @@ export function ResearchWorkspace() {
           <Heading title="Ask your papers">{selectedCount ? `Working collection · ${selectedCount} ${selectedCount === 1 ? "paper" : "papers"} in scope` : "Choose indexed papers in Library to start a conversation."}</Heading>
           <div className="research-columns ask-columns">
             <section className="research-panel research-stack">
-              <div className="research-actions apart"><h2>Conversation</h2>{agentField}</div>
+              <div className="research-actions apart"><h2>Conversation</h2><button type="button" className="research-button secondary small" onClick={clearChat}>Clear chat</button>{agentField}</div>
               {!turns.length && !pendingQuestion && <p className="research-meta">Ask about a finding, method, or claim in your selected papers.</p>}
               {!selectedCount && <button className="research-button secondary" onClick={() => go("Library")}>{libraryReady ? "Select papers" : "Add PDFs"}</button>}
               {turns.map((turn, index) => (
@@ -372,7 +399,7 @@ export function ResearchWorkspace() {
                   <div className="research-evidence"><span className="research-speaker">You</span><p><strong>{turn.question}</strong></p></div>
                   <span className="research-speaker">ScholarBench · {turn.agent === "python" ? "LangGraph" : "Rust"}</span>
                   <HighlightedAnswer result={turn} open={(hit, number) => openPassage(hit, "Ask", number)} />
-                  {index < turns.length - 1 && turn.hits.length > 0 && <details className="research-past-citations"><summary>Passages for this answer</summary>
+                  {(pendingAnswer || index < turns.length - 1) && turn.hits.length > 0 && <details className="research-past-citations"><summary>Passages for this answer</summary>
                     <CitationList result={turn} titleOf={titleOf} open={(hit, number) => openPassage(hit, "Ask", number)} />
                   </details>}
                 </article>
@@ -405,7 +432,7 @@ export function ResearchWorkspace() {
           <Heading title="Synthesize evidence">Compare what your papers support, where they differ, and which questions remain open.</Heading>
           <div className="research-columns synthesis-columns">
             <section className="research-panel research-stack">
-              <div className="research-actions apart"><h2>Evidence comparison</h2>{agentField}</div>
+              <div className="research-actions apart"><h2>Evidence comparison</h2><button type="button" className="research-button secondary small" onClick={clearSynthesis}>Reset synthesis</button>{agentField}</div>
               <p className="research-meta">{selectedCount} selected · Choose two to six indexed papers in Library.</p>
               {(selectedCount < 2 || selectedCount > 6) && <button className="research-button secondary small" onClick={() => go("Library")}>Change paper selection</button>}
               <form className="research-stack" onSubmit={synthesize}>
