@@ -38,6 +38,7 @@ export function ResearchWorkspace() {
   const [agent, setAgent] = useState<Agent>("python");
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [temporaryChat, setTemporaryChat] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [pendingAnswer, setPendingAnswer] = useState(false);
   const [askError, setAskError] = useState("");
@@ -59,6 +60,11 @@ export function ResearchWorkspace() {
     setPendingAnswer(false);
     setAskError("");
     setPassage(undefined);
+  }
+
+  function toggleTemporaryChat() {
+    clearChat();
+    setTemporaryChat((current) => !current);
   }
 
   function clearSynthesis() {
@@ -197,7 +203,7 @@ export function ResearchWorkspace() {
     setAskError("");
     try {
       const result = await postJson<Answer>("/api/ask", {
-        question: value, agent, sources: selected, history: turns.slice(-3).map((turn) => turn.question),
+        question: value, agent, sources: selected, history: temporaryChat ? [] : turns.slice(-3).map((turn) => turn.question),
       });
       if (version !== askVersion.current) return;
       setTurns((current) => [...current, { ...result, question: value, agent }]);
@@ -392,6 +398,8 @@ export function ResearchWorkspace() {
           <div className="research-columns ask-columns">
             <section className="research-panel research-stack">
               <div className="research-actions apart"><h2>Conversation</h2><button type="button" className="research-button secondary small" onClick={clearChat}>Clear chat</button>{agentField}</div>
+              <label className="research-check"><input type="checkbox" checked={temporaryChat} onChange={toggleTemporaryChat} /> Temporary chat</label>
+              {temporaryChat && <p className="research-meta">Questions are independent of previous turns. Switching modes clears this conversation. The document library is still shared; this is not a private workspace.</p>}
               {!turns.length && !pendingQuestion && <p className="research-meta">Ask about a finding, method, or claim in your selected papers.</p>}
               {!selectedCount && <button className="research-button secondary" onClick={() => go("Library")}>{libraryReady ? "Select papers" : "Add PDFs"}</button>}
               {turns.map((turn, index) => (
