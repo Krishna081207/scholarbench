@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fetchBackend } from "../backend";
 
 export const runtime = "nodejs";
 
@@ -13,14 +14,18 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json({ error: "Source and document text are required." }, { status: 400 });
     }
-    const upstream = await fetch(`${process.env.RUST_API_URL ?? "http://127.0.0.1:8080"}/documents`, {
+    const upstream = await fetchBackend("/documents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source: body.source, text: body.text }),
       cache: "no-store",
       signal: AbortSignal.timeout(120_000),
     });
-    const data: unknown = await upstream.json();
+    const data = await upstream.json().catch(() => null);
+    if (!upstream.ok) {
+      const error = typeof data?.detail === "string" ? data.detail : "Could not index this document.";
+      return NextResponse.json({ error }, { status: upstream.status });
+    }
     return NextResponse.json(data, { status: upstream.status });
   } catch {
     return NextResponse.json({ error: "Could not reach the Rust ingestion service." }, { status: 502 });

@@ -2,30 +2,37 @@
 
 import hashlib
 import io
+import json
+import logging
 import os
 import re
 import sqlite3
+import subprocess
 from contextlib import closing
 from html import unescape
-from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 from starlette.concurrency import run_in_threadpool
 
 from rag_eval.__main__ import api_post
+from rag_eval.workspaces import workspace_path
+from rag_eval.browser_search import search_papers
+from rag_eval.open_papers import DOI_PATTERN, MAX_PDF_BYTES, find_pdf, search_open_papers
 
 
 router = APIRouter()
-MAX_PDF_BYTES = 20 * 1024 * 1024
+logger = logging.getLogger(__name__)
 MAX_PAGES = 300
 MAX_TEXT_BYTES = 1_000_000
-DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s]{1,230}", re.IGNORECASE)
 SOURCE_PATTERN = re.compile(r"pdf-[a-f0-9]{64}")
-PAPER_COLUMNS = "id, title, authors, year, doi, source, page_count"
+PAPER_COLUMNS = """id, title, authors, year, doi, source, page_count,
+    (SELECT chunks FROM embeddings WHERE embeddings.source = papers.source) AS chunks,
+    (SELECT url FROM pdf_origins WHERE pdf_origins.source = papers.source) AS pdf_url"""
 
 
 class Bookmark(BaseModel):
@@ -41,12 +48,22 @@ class LibrarySearch(BaseModel):
 
 
 def library_db() -> sqlite3.Connection:
-    path = Path(os.environ.get("SCHOLARBENCH_DB", "scholarbench.sqlite3"))
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(workspace_path())
     db.row_factory = sqlite3.Row
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS activity (
+            id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER DEFAULT 0,
+            questions INTEGER DEFAULT 0, syntheses INTEGER DEFAULT 0
+        );
+        INSERT OR IGNORE INTO activity (id) VALUES (1);
+        CREATE TABLE IF NOT EXISTS embeddings (
+            source TEXT PRIMARY KEY, chunks INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS files (
             source TEXT PRIMARY KEY, pdf BLOB NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS pdf_origins (
+            source TEXT PRIMARY KEY, url TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS pages (
             source TEXT NOT NULL, page INTEGER NOT NULL, text TEXT NOT NULL,
@@ -56,8 +73,62 @@ def library_db() -> sqlite3.Connection:
             id TEXT PRIMARY KEY, title TEXT NOT NULL, authors TEXT NOT NULL DEFAULT '',
             year INTEGER, doi TEXT, source TEXT, page_count INTEGER
         );
+        CREATE TABLE IF NOT EXISTS chat_turns (
+            sequence INTEGER PRIMARY KEY,
+            request_id TEXT UNIQUE NOT NULL,
+            question TEXT NOT NULL,
+            agent TEXT NOT NULL,
+            sources TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            hits TEXT NOT NULL
+        );
     """)
     return db
+
+
+def chat_turn(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["request_id"], "question": row["question"], "agent": row["agent"],
+        "sources": json.loads(row["sources"]), "answer": row["answer"], "hits": json.loads(row["hits"]),
+    }
+
+
+@router.get("/research/history")
+def chat_history() -> JSONResponse:
+    with closing(library_db()) as db:
+        turns = [chat_turn(row) for row in db.execute("SELECT * FROM chat_turns ORDER BY sequence")]
+    return JSONResponse(turns, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/research/usage")
+def usage(request: Request) -> dict:
+    with closing(library_db()) as db:
+        row = db.execute("""
+            SELECT version, questions, syntheses,
+                (SELECT count(*) FROM files) AS pdfs,
+                (SELECT count(*) FROM pages) AS pages,
+                (SELECT coalesce(sum(chunks), 0) FROM embeddings) AS embeddings
+            FROM activity
+        """).fetchone()
+        return {**dict(row), "username": request.state.username}
+
+
+@router.post("/research/clear-chat")
+def clear_chat() -> dict:
+    with closing(library_db()) as db, db:
+        db.execute("DELETE FROM chat_turns")
+        db.execute("UPDATE activity SET version = version + 1")
+        return {"version": db.execute("SELECT version FROM activity").fetchone()[0]}
+
+
+def saved_turn(db: sqlite3.Connection, request_id: str, question: str, agent: str, sources: list[str] | None) -> dict | None:
+    row = db.execute("SELECT * FROM chat_turns WHERE request_id = ?", (request_id,)).fetchone()
+    if row is None:
+        return None
+    turn = chat_turn(row)
+    if (turn["question"], turn["agent"], turn["sources"]) != (question, agent, sources):
+        raise HTTPException(409, "This chat request ID is already in use.")
+    return turn
 
 
 def paper_row(db: sqlite3.Connection, paper_id: str) -> dict:
@@ -86,7 +157,32 @@ def extract_pages(pdf: bytes) -> list[str]:
     return pages
 
 
-def store_pdf(pdf: bytes, filename: str, bookmark: str | None) -> dict:
+def index_pages(db: sqlite3.Connection, source: str, pages: list[str]) -> None:
+    try:
+        result = api_post("/documents", {"source": source, "pages": pages})
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, "PDF text could not be indexed. Check the Rust, Ollama, and Qdrant services and retry.") from exc
+    db.execute("INSERT OR REPLACE INTO embeddings VALUES (?, ?)", (source, result["chunks"]))
+
+
+@router.post("/research/embeddings")
+def change_embeddings(source: str, indexed: bool) -> dict:
+    with closing(library_db()) as db, db:
+        pages = db.execute("SELECT text FROM pages WHERE source = ? ORDER BY page", (source,)).fetchall()
+        if not pages:
+            raise HTTPException(404, "PDF not found.")
+        if indexed:
+            index_pages(db, source, [row["text"] for row in pages])
+        else:
+            try:
+                api_post("/documents/remove", {"source": source})
+            except httpx.HTTPError as exc:
+                raise HTTPException(502, "Could not remove embeddings. Try again.") from exc
+            db.execute("DELETE FROM embeddings WHERE source = ?", (source,))
+        return {"indexed": indexed}
+
+
+def store_pdf(pdf: bytes, filename: str, bookmark: str | None, *, pdf_url: str | None = None) -> dict:
     source = "pdf-" + hashlib.sha256(pdf).hexdigest()
     paper_id = bookmark or source
     with closing(library_db()) as db:
@@ -96,11 +192,8 @@ def store_pdf(pdf: bytes, filename: str, bookmark: str | None) -> dict:
                 raise HTTPException(409, "This paper already has a different PDF.")
         existing = db.execute("SELECT text FROM pages WHERE source = ? ORDER BY page", (source,)).fetchall()
         pages = [row["text"] for row in existing] if existing else extract_pages(pdf)
-        try:
-            api_post("/documents", {"source": source, "pages": pages})
-        except httpx.HTTPError as exc:
-            raise HTTPException(502, "PDF text could not be indexed. Check the Rust, Ollama, and Qdrant services and retry.") from exc
         with db:
+            index_pages(db, source, pages)
             if not existing:
                 db.execute("INSERT OR IGNORE INTO files VALUES (?, ?)", (source, pdf))
                 db.executemany(
@@ -108,6 +201,8 @@ def store_pdf(pdf: bytes, filename: str, bookmark: str | None) -> dict:
                     [(source, index, text) for index, text in enumerate(pages, 1)],
                 )
             count = len(pages)
+            if pdf_url:
+                db.execute("INSERT OR IGNORE INTO pdf_origins VALUES (?, ?)", (source, pdf_url))
             if bookmark:
                 updated = db.execute(
                     "UPDATE papers SET source = ?, page_count = ? WHERE id = ? AND (source IS NULL OR source = ?)",
@@ -143,6 +238,18 @@ def save_bookmark(paper: Bookmark) -> dict:
                 (paper_id, paper.title, paper.authors, paper.year, doi),
             )
         return paper_row(db, paper_id)
+
+
+@router.post("/research/import")
+def import_paper(bookmark: str = Query(min_length=1, max_length=68)) -> dict:
+    with closing(library_db()) as db:
+        paper = paper_row(db, bookmark)
+    if paper["source"]:
+        return paper
+    if not paper["doi"] or not DOI_PATTERN.fullmatch(paper["doi"]):
+        raise HTTPException(422, "A saved publication with a DOI is required.")
+    data, url = find_pdf(paper["doi"])
+    return store_pdf(data, paper["title"], bookmark, pdf_url=url)
 
 
 @router.post("/research/upload")
@@ -191,12 +298,43 @@ def plain(value: str) -> str:
     return unescape(re.sub(r"<[^>]+>", " ", value)).strip()
 
 
+def discover_on_web(query: str, from_year: int | None, sort: str) -> list[dict]:
+    try:
+        papers = search_papers(query, from_year, sort)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        logger.warning("Webcmd paper search failed")
+        raise HTTPException(502, "Webcmd could not search Europe PMC. Check Webcmd or choose Crossref.") from None
+
+    results = []
+    seen = set()
+    for paper in papers:
+        doi = (paper.get("doi") or "").strip().lower()
+        title = plain(paper.get("title") or "")
+        if not DOI_PATTERN.fullmatch(doi) or not title or doi in seen:
+            continue
+        seen.add(doi)
+        year = paper.get("year")
+        results.append({
+            "doi": doi, "title": title[:500], "authors": plain(paper.get("authors") or "")[:500],
+            "year": year if isinstance(year, int) and 1000 <= year <= 9999 else None,
+            "venue": plain(paper.get("venue") or ""), "summary": plain(paper.get("summary") or "")[:600],
+        })
+    return results
+
+
 @router.get("/research/discover")
 def discover(
     query: str = Query(min_length=1, max_length=500),
     from_year: int | None = Query(None, ge=1600, le=9999),
     sort: str = Query("relevance", pattern="^(relevance|newest)$"),
+    provider: str = Query("crossref", pattern="^(crossref|webcmd|openalex)$"),
 ) -> list[dict]:
+    if not query.strip():
+        raise HTTPException(422, "Enter a paper search query.")
+    if provider == "openalex":
+        return search_open_papers(query.strip(), from_year, sort)
+    if provider == "webcmd":
+        return discover_on_web(query.strip(), from_year, sort)
     fields = "DOI,title,author,published,container-title,abstract"
     params: dict = {"query.bibliographic": query, "rows": 12, "select": fields}
     if from_year is not None:

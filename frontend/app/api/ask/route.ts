@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fetchBackend } from "../backend";
 
 export const runtime = "nodejs";
 
@@ -18,22 +19,33 @@ export async function POST(request: Request) {
          history.some((question) => typeof question !== "string")))) {
       return NextResponse.json({ error: "Invalid source selection or question history." }, { status: 400 });
     }
-    const upstream = await fetch(`${process.env.PYTHON_API_URL ?? "http://127.0.0.1:8000"}/ask`, {
+    const upstream = await fetchBackend("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question: body.question, agent: body.agent, sources, history,
+        stream: "stream" in body && body.stream === true,
         group_by_source: "group_by_source" in body && body.group_by_source === true,
+        temporary: "temporary" in body && body.temporary === true,
+        chat_version: "chat_version" in body ? body.chat_version : undefined,
+        chat_request_id: "chat_request_id" in body ? body.chat_request_id : undefined,
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]),
     });
+    if (upstream.ok && upstream.headers.get("content-type")?.startsWith("text/event-stream")) {
+      return new Response(upstream.body, { headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "private, no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      } });
+    }
     const data = await upstream.json().catch(() => null);
     if (!upstream.ok) {
       const error = typeof data?.detail === "string" ? data.detail : "Could not generate an answer.";
       return NextResponse.json({ error }, { status: upstream.status });
     }
-    return NextResponse.json(data, { status: upstream.status });
+    return NextResponse.json(data, { status: upstream.status, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Could not reach the LangGraph service." }, { status: 502 });
   }

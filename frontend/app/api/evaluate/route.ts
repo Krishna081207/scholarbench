@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fetchBackend } from "../backend";
 
 export const runtime = "nodejs";
 
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
         !Array.isArray(body.cases) || body.cases.length < 1 || body.cases.length > 20) {
       return NextResponse.json({ error: "Provide 1 to 20 benchmark cases." }, { status: 400 });
     }
-    const upstream = await fetch(`${process.env.PYTHON_API_URL ?? "http://127.0.0.1:8000"}/evaluate`, {
+    const upstream = await fetchBackend("/evaluate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cases: body.cases }),

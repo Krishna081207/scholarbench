@@ -103,7 +103,8 @@ export function SourceReader({
         <div className="research-toolbar">
           <button className="research-button secondary small" onClick={back}>Back to {passage.from.toLowerCase()}</button>
           {page && <strong>Page {page}{paper?.page_count ? ` of ${paper.page_count}` : ""}</strong>}
-          {paper?.source && <a className="research-button secondary small" href={sourceUrl("pdf", paper.source)}>Download PDF</a>}
+          {paper?.pdf_url ? <a className="research-button secondary small" href={paper.pdf_url} target="_blank" rel="noreferrer">Open original PDF ↗</a>
+            : paper?.source && <a className="research-button secondary small" href={sourceUrl("pdf", paper.source)}>Download PDF</a>}
         </div>
         <div className="research-sheet">
           <h2>{title}</h2>

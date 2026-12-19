@@ -1,8 +1,10 @@
+import { fetchBackend } from "../../backend";
+import { pdfLimit } from "../../../pdf-limit";
+
 export const runtime = "nodejs";
 
-const readable = ["library", "page", "pdf", "discover"];
-const writable = ["upload", "bookmark", "search-library"];
-const maxPdfBytes = 20 * 1024 * 1024;
+const readable = ["library", "page", "pdf", "discover", "history", "usage"];
+const writable = ["upload", "bookmark", "import", "search-library", "account", "logout", "clear-chat", "embeddings"];
 
 async function forward(request: Request, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
@@ -10,15 +12,17 @@ async function forward(request: Request, context: { params: Promise<{ action: st
   if (!allowed.includes(action)) {
     return Response.json({ error: "This research endpoint does not exist." }, { status: 404 });
   }
-  if (action === "upload" && Number(request.headers.get("content-length")) > maxPdfBytes) {
-    return Response.json({ error: "PDFs must be 20 MB or smaller." }, { status: 413 });
+  if (action === "upload" && Number(request.headers.get("content-length")) > pdfLimit.bytes) {
+    return Response.json({ error: `PDFs must be ${pdfLimit.label} or smaller.` }, { status: 413 });
   }
-  const origin = (process.env.PYTHON_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+  if (request.method === "POST" && request.headers.get("sec-fetch-site") === "cross-site") {
+    return Response.json({ error: "Cross-site form submission blocked." }, { status: 403 });
+  }
   const search = new URL(request.url).search;
   const options: RequestInit & { duplex?: "half" } = {
     method: request.method,
     cache: "no-store",
-    signal: AbortSignal.timeout(action === "upload" ? 300_000 : 120_000),
+    signal: AbortSignal.timeout(action === "upload" || action === "import" || action === "embeddings" ? 300_000 : 120_000),
   };
   if (request.method === "POST") {
     options.headers = { "Content-Type": action === "upload" ? "application/pdf" : "application/json" };
@@ -26,7 +30,7 @@ async function forward(request: Request, context: { params: Promise<{ action: st
     options.duplex = "half";
   }
   try {
-    const upstream = await fetch(`${origin}/research/${action}${search}`, options);
+    const upstream = await fetchBackend(`/research/${action}${search}`, options);
     if (!upstream.ok) {
       const failure = await upstream.json().catch(() => ({}));
       const error = typeof failure.detail === "string" ? failure.detail : "The research request could not be completed.";
