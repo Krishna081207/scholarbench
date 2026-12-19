@@ -1,5 +1,7 @@
 # ScholarBench
 
+[Open ScholarBench](https://scholarbench-iota.vercel.app/) · Requires Vercel sign-in and project access.
+
 This project keeps the data plane in Rust and the RAG use cases in Python.
 
 | Component | Responsibility |
