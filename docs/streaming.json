@@ -1,0 +1,1095 @@
+{
+  "papers": {
+    "Reading trial": [
+      "A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "Table 2. Mean quiz scores out of 100. At baseline both groups scored 62. At week four the flashcard group scored 84 and the rereading group scored 76.",
+      "Limitations. Participants came from only one school. The team did not measure retention beyond four weeks. The quiz measured recall, not creative writing."
+    ],
+    "Reading replication": [
+      "A replication at three schools randomly assigned 180 students to flashcards or rereading for eight weeks. Both groups studied for 20 minutes per day.",
+      "Table 2. Mean quiz scores out of 100 at week eight. The flashcard group scored 81. The rereading group scored 79. No delayed follow-up was conducted."
+    ]
+  },
+  "cases": [
+    [
+      "Sample",
+      "How many students participated in the original trial?",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Table",
+      "According to Table 2, what did each group score at week four?",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Design",
+      "Describe the study design, number per group, daily study time and duration.",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Unknown",
+      "What was the average age of the participants?",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Follow-up",
+      "How long did they study each day?",
+      [
+        0
+      ],
+      [
+        "What did the flashcard group do in the original trial?"
+      ],
+      false
+    ],
+    [
+      "Difference",
+      "How many points higher did flashcards score than rereading at week four? Show the subtraction.",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Limits",
+      "What are the limitations of this trial? Give two specific reasons for caution.",
+      [
+        0
+      ],
+      [],
+      false
+    ],
+    [
+      "Synthesis",
+      "Compare the two studies' final quiz scores for each group. State the duration of each study and cite both papers.",
+      [
+        0,
+        1
+      ],
+      [],
+      true
+    ]
+  ],
+  "results": [
+    {
+      "engine": "rust",
+      "seconds": 3.251,
+      "timings": {
+        "hits": 0.146,
+        "token": 0.85,
+        "done": 3.251
+      },
+      "answer": "[1] A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks. [2] Participants came from only one school. The team did not measure retention beyond four weeks. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Sample",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 3.029,
+      "timings": {
+        "hits": 0.141,
+        "token": 0.754,
+        "done": 3.029
+      },
+      "answer": "[1] A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks. [2] Participants came from only one school. The team did not measure retention beyond four weeks. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Sample",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 3.305,
+      "timings": {
+        "hits": 0.133,
+        "token": 2.52,
+        "done": 3.305
+      },
+      "answer": "At week four the flashcard group scored 84 and the rereading group scored 76.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Table",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.54,
+      "timings": {
+        "hits": 0.145,
+        "token": 0.77,
+        "done": 1.54
+      },
+      "answer": "At week four the flashcard group scored 84 and the rereading group scored 76.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Table",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 3.212,
+      "timings": {
+        "hits": 0.135,
+        "token": 1.846,
+        "done": 3.212
+      },
+      "answer": "A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Design",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 3.483,
+      "timings": {
+        "hits": 0.178,
+        "token": 0.787,
+        "done": 3.483
+      },
+      "answer": "A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Design",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 3.715,
+      "timings": {
+        "hits": 0.159,
+        "token": 2.715,
+        "done": 3.715
+      },
+      "answer": "[1] The excerpt states that \"Participants came from only one school.\" Therefore, the average age of the participants is [1].",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Unknown",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.677,
+      "timings": {
+        "hits": 0.129,
+        "token": 0.75,
+        "done": 1.677
+      },
+      "answer": "[1] The excerpt states that \"Participants came from only one school.\" Therefore, the average age of the participants is [1].",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Unknown",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 2.197,
+      "timings": {
+        "hits": 0.144,
+        "token": 0.949,
+        "done": 2.197
+      },
+      "answer": "120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Follow-up",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 0.847,
+      "timings": {
+        "hits": 0.158,
+        "token": 0.67,
+        "done": 0.847
+      },
+      "answer": "60 minutes",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Follow-up",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 1.302,
+      "timings": {
+        "hits": 0.158,
+        "token": 0.961,
+        "done": 1.302
+      },
+      "answer": "84 - 76 = 8",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Difference",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 0.809,
+      "timings": {
+        "hits": 0.138,
+        "token": 0.734,
+        "done": 0.809
+      },
+      "answer": "8",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Difference",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.734,
+      "timings": {
+        "hits": 0.129,
+        "token": 0.884,
+        "done": 1.734
+      },
+      "answer": "The trial did not measure retention beyond four weeks, which is a limitation. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Limits",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 1.529,
+      "timings": {
+        "hits": 0.137,
+        "token": 0.737,
+        "done": 1.529
+      },
+      "answer": "The trial did not measure retention beyond four weeks, which is a limitation. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Limits",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 4.382,
+      "timings": {
+        "hits": 0.148,
+        "token": 2.511,
+        "done": 4.382
+      },
+      "answer": "The flashcard group's mean quiz score was 81, while the rereading group's mean quiz score was 79. The flashcard group studied for 20 minutes per day, while the rereading group studied for 4 weeks.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "case": "Synthesis",
+      "round": 1
+    },
+    {
+      "engine": "rust",
+      "seconds": 2.585,
+      "timings": {
+        "hits": 0.155,
+        "token": 0.757,
+        "done": 2.585
+      },
+      "answer": "The flashcard group's mean quiz score was 81, while the rereading group's mean quiz score was 79. The flashcard group studied for 20 minutes per day, while the rereading group studied for 4 weeks.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "case": "Synthesis",
+      "round": 1
+    },
+    {
+      "engine": "python",
+      "seconds": 4.088,
+      "timings": {
+        "hits": 0.142,
+        "token": 1.841,
+        "done": 4.088
+      },
+      "answer": "[1] A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks. [2] Participants came from only one school. The team did not measure retention beyond four weeks. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Sample",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 13.409,
+      "timings": {
+        "hits": 0.12,
+        "token": 0.688,
+        "done": 13.409
+      },
+      "answer": "[1] Source: pdf-0b15aadfbb5a16f4997fbc12978e4b0e3ed349374872a7c05940c7a2a0c89a6d\nA randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.\n\n[3] Source: pdf-0b15aadfbb5a16f4997fbc12978e4b0e3ed349374872a7c05940c7a2a0c89a6d\nTable 2. Mean quiz scores out of 100. At baseline both groups scored 62. At week four the flashcard group scored 84 and the rereading group scored 76.\n\n[3] Source: pdf-0b15aadfbb5a16f4997fbc12978e4b0e3ed349374872a7c05940c7a2a0c89a6d\nThe original trial was a randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.\n\n[3] Source: pdf-0b15aadfbb5a16f4997fbc12978e4b0e3ed349374872a7c05940c7a2a0c89a6d\nParticipants came from only one school. The team did not measure retention beyond four weeks. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Sample",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 2.689,
+      "timings": {
+        "hits": 0.144,
+        "token": 1.889,
+        "done": 2.689
+      },
+      "answer": "At week four the flashcard group scored 84 and the rereading group scored 76.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Table",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 1.507,
+      "timings": {
+        "hits": 0.15,
+        "token": 0.752,
+        "done": 1.507
+      },
+      "answer": "At week four the flashcard group scored 84 and the rereading group scored 76.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Table",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 3.892,
+      "timings": {
+        "hits": 0.151,
+        "token": 2.559,
+        "done": 3.892
+      },
+      "answer": "A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Design",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 2.079,
+      "timings": {
+        "hits": 0.131,
+        "token": 0.739,
+        "done": 2.079
+      },
+      "answer": "A randomized trial assigned 120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Design",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.736,
+      "timings": {
+        "hits": 0.116,
+        "token": 0.823,
+        "done": 1.736
+      },
+      "answer": "[1] The excerpt states that \"Participants came from only one school.\" Therefore, the average age of the participants is [1].",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Unknown",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 1.617,
+      "timings": {
+        "hits": 0.157,
+        "token": 0.747,
+        "done": 1.617
+      },
+      "answer": "[1] The excerpt states that \"Participants came from only one school.\" Therefore, the average age of the participants is not provided.",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Unknown",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 2.094,
+      "timings": {
+        "hits": 0.146,
+        "token": 0.951,
+        "done": 2.094
+      },
+      "answer": "120 students at one school to flashcards or rereading. Each group had 60 students. Students studied for 20 minutes per day for four weeks.",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Follow-up",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 0.866,
+      "timings": {
+        "hits": 0.14,
+        "token": 0.744,
+        "done": 0.866
+      },
+      "answer": "60 minutes",
+      "evidence": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Follow-up",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.289,
+      "timings": {
+        "hits": 0.151,
+        "token": 0.96,
+        "done": 1.289
+      },
+      "answer": "84 - 76 = 8",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Difference",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 0.836,
+      "timings": {
+        "hits": 0.158,
+        "token": 0.764,
+        "done": 0.836
+      },
+      "answer": "8",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "case": "Difference",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 1.719,
+      "timings": {
+        "hits": 0.138,
+        "token": 0.898,
+        "done": 1.719
+      },
+      "answer": "The trial did not measure retention beyond four weeks, which is a limitation. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Limits",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 1.534,
+      "timings": {
+        "hits": 0.137,
+        "token": 0.726,
+        "done": 1.534
+      },
+      "answer": "The trial did not measure retention beyond four weeks, which is a limitation. The quiz measured recall, not creative writing.",
+      "evidence": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "case": "Limits",
+      "round": 2
+    },
+    {
+      "engine": "rust",
+      "seconds": 4.198,
+      "timings": {
+        "hits": 0.156,
+        "token": 2.477,
+        "done": 4.198
+      },
+      "answer": "The flashcard group's mean quiz score was 81, while the rereading group's mean quiz score was 79. The flashcard group studied for 20 minutes per day, while the rereading group studied for 4 weeks.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "case": "Synthesis",
+      "round": 2
+    },
+    {
+      "engine": "python",
+      "seconds": 2.48,
+      "timings": {
+        "hits": 0.159,
+        "token": 0.74,
+        "done": 2.48
+      },
+      "answer": "The flashcard group's mean quiz score was 81, while the rereading group's mean quiz score was 79. The flashcard group studied for 20 minutes per day, while the rereading group studied for 4 weeks.",
+      "evidence": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "case": "Synthesis",
+      "round": 2
+    }
+  ],
+  "stream": true,
+  "rust_minus_python_seconds": {
+    "Sample": {
+      "rounds": [
+        {
+          "hits": 0.005,
+          "token": 0.096,
+          "done": 0.222
+        },
+        {
+          "hits": -0.022,
+          "token": -1.153,
+          "done": 9.321
+        }
+      ],
+      "mean": {
+        "hits": -0.0085,
+        "token": -0.5285,
+        "done": 4.7715
+      }
+    },
+    "Table": {
+      "rounds": [
+        {
+          "hits": 0.012,
+          "token": -1.75,
+          "done": -1.765
+        },
+        {
+          "hits": -0.006,
+          "token": 1.137,
+          "done": 1.182
+        }
+      ],
+      "mean": {
+        "hits": 0.003,
+        "token": -0.3065,
+        "done": -0.2915
+      }
+    },
+    "Design": {
+      "rounds": [
+        {
+          "hits": -0.043,
+          "token": 1.059,
+          "done": -0.271
+        },
+        {
+          "hits": -0.02,
+          "token": -1.82,
+          "done": -1.813
+        }
+      ],
+      "mean": {
+        "hits": -0.0315,
+        "token": -0.3805,
+        "done": -1.042
+      }
+    },
+    "Unknown": {
+      "rounds": [
+        {
+          "hits": -0.03,
+          "token": -1.965,
+          "done": -2.038
+        },
+        {
+          "hits": -0.041,
+          "token": 0.076,
+          "done": 0.119
+        }
+      ],
+      "mean": {
+        "hits": -0.0355,
+        "token": -0.9445,
+        "done": -0.9595
+      }
+    },
+    "Follow-up": {
+      "rounds": [
+        {
+          "hits": -0.014,
+          "token": 0.279,
+          "done": 1.35
+        },
+        {
+          "hits": -0.006,
+          "token": -0.207,
+          "done": -1.228
+        }
+      ],
+      "mean": {
+        "hits": -0.01,
+        "token": 0.036,
+        "done": 0.061
+      }
+    },
+    "Difference": {
+      "rounds": [
+        {
+          "hits": -0.02,
+          "token": -0.227,
+          "done": -0.493
+        },
+        {
+          "hits": -0.007,
+          "token": 0.196,
+          "done": 0.453
+        }
+      ],
+      "mean": {
+        "hits": -0.0135,
+        "token": -0.0155,
+        "done": -0.02
+      }
+    },
+    "Limits": {
+      "rounds": [
+        {
+          "hits": -0.008,
+          "token": 0.147,
+          "done": 0.205
+        },
+        {
+          "hits": -0.001,
+          "token": -0.172,
+          "done": -0.185
+        }
+      ],
+      "mean": {
+        "hits": -0.0045,
+        "token": -0.0125,
+        "done": 0.01
+      }
+    },
+    "Synthesis": {
+      "rounds": [
+        {
+          "hits": 0.007,
+          "token": -1.754,
+          "done": -1.797
+        },
+        {
+          "hits": -0.003,
+          "token": 1.737,
+          "done": 1.718
+        }
+      ],
+      "mean": {
+        "hits": 0.002,
+        "token": -0.0085,
+        "done": -0.0395
+      }
+    }
+  }
+}

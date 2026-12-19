@@ -117,3 +117,13 @@
   .fill-input input { flex: auto; }
   .research-sheet { margin: 11px auto; padding: 17px; width: calc(100% - 22px); }
 }
+
+.workspace-account { position: relative; font-size: 14px; }
+.workspace-account summary { cursor: pointer; color: var(--green); font-weight: 700; overflow-wrap: anywhere; }
+.workspace-account > div { position: absolute; z-index: 5; top: calc(100% + 12px); right: 0; width: min(350px, 90vw); box-shadow: 0 8px 30px #18372118; }
+@media (max-width: 1040px) {
+  .research-header-inner { flex-wrap: wrap; }
+  .workspace-account { margin-left: auto; }
+  .research-header nav { order: 3; width: 100%; }
+  .research-header .research-mobile-label { display: none; }
+}

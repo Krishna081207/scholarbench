@@ -1,10 +1,12 @@
 """Exercise a running ScholarBench stack through its Next.js endpoints."""
 
 import argparse
+from uuid import uuid4
 
 import httpx
 
 from test_research import make_pdf
+from stream_timing import timed_stream
 
 
 def run(base_url: str, discover: bool) -> None:
@@ -42,16 +44,19 @@ def run(base_url: str, discover: bool) -> None:
         assert page_hit["text"] in page["text"]
         print("PASS scoped retrieval and exact cited page text", flush=True)
 
+        def streamed(**payload):
+            result, timings = timed_stream(client, "/api/ask", payload)
+            print(payload["agent"], "seconds", timings, flush=True)
+            return result
+
         for agent in ("python", "rust"):
-            result = json_request("POST", "/api/ask", json={"question": question, "agent": agent, "sources": [source]})
+            result = streamed(question=question, agent=agent, sources=[source])
             assert "37" in result["answer"], (agent, result["answer"])
             assert {hit["source"] for hit in result["hits"]} == {source}
             print(f"PASS {agent} agent answered from the selected PDF", flush=True)
 
-        synth = json_request("POST", "/api/ask", json={
-            "question": "Compare the silver birch counts across the two Plot Delta surveys.",
-            "agent": "python", "sources": [source, comparison["source"]], "group_by_source": True,
-        })
+        synth = streamed(question="Compare the silver birch counts across the two Plot Delta surveys.",
+                         agent="python", sources=[source, comparison["source"]], group_by_source=True)
         assert {hit["source"] for hit in synth["hits"]} == {source, comparison["source"]}
         print("PASS synthesis retrieved evidence from both selected papers", flush=True)
 
@@ -60,6 +65,47 @@ def run(base_url: str, discover: bool) -> None:
         }]})
         assert report["cases"] == 1 and set(report["agents"]) == {"python", "rust"}
         print("PASS paired evaluation returned results for both agents", flush=True)
+
+        # A known source ID must not grant access. Uploading identical bytes
+        # in a second workspace must not overwrite the first workspace's vectors.
+        with httpx.Client(base_url=base_url, timeout=180) as other:
+            assert other.get("/api/research/library").json() == []
+            assert other.get("/api/research/history").json() == []
+            assert other.get("/api/research/pdf", params={"source": source}).status_code == 404
+            params = {"source": source, "indexed": False}
+            assert other.post("/api/research/embeddings", params=params).status_code == 404
+            search = {"query": question, "sources": [source]}
+            assert other.post("/api/research/search-library", json=search).json()["hits"] == []
+            for agent in ("rust", "python"):
+                answer = other.post("/api/ask", json={"agent": agent, "question": question}).json()
+                assert answer["hits"] == []
+            duplicate = other.post("/api/research/upload", params={"filename": "Duplicate.pdf"}, content=fixture)
+            assert duplicate.json()["source"] == source
+            before = json_request("GET", "/api/research/usage")
+            assert before["questions"] == 2 and before["syntheses"] == 1
+            json_request("POST", "/api/research/embeddings", params=params)
+            assert not json_request("POST", "/api/research/search-library", json=search)["hits"]
+            assert other.post("/api/research/search-library", json=search).json()["hits"]
+            assert client.get("/api/research/pdf", params={"source": source}).content == fixture
+            assert json_request("GET", "/api/research/usage")["embeddings"] == before["embeddings"] - specimen["chunks"]
+            json_request("POST", "/api/research/embeddings", params={**params, "indexed": True})
+            assert json_request("POST", "/api/research/search-library", json=search)["hits"]
+            assert json_request("GET", "/api/research/usage") == before
+            print("PASS isolated retrieval, duplicate PDF, embedding removal, reindex and usage", flush=True)
+
+            saved = {"question": question, "agent": "rust", "sources": [source],
+                     "chat_request_id": str(uuid4()), "chat_version": before["version"]}
+            turn = json_request("POST", "/api/ask", json=saved)
+            assert json_request("POST", "/api/ask", json=saved) == turn
+            temporary = json_request("POST", "/api/ask", json={**saved, "temporary": True})
+            assert "id" not in temporary and temporary["hits"]
+            assert json_request("GET", "/api/research/history") == [turn]
+            assert other.get("/api/research/history").json() == []
+            json_request("POST", "/api/research/clear-chat")
+            assert json_request("GET", "/api/research/history") == []
+            assert client.post("/api/ask", json=saved).status_code == 409
+            assert json_request("GET", "/api/research/usage")["questions"] == before["questions"] + 2
+            print("PASS saved retry, independent temporary question, usage and stale chat rejection", flush=True)
 
         if discover:
             papers = json_request("GET", "/api/research/discover", params={"query": "silver birch population genetics"})

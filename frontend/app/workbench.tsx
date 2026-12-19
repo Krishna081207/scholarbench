@@ -10,21 +10,35 @@ type IngestResult = { source: string; chunks: number };
 type EvaluationRow = {
   question: string;
   answer: string;
+  ran_first?: boolean;
+  answer_words?: number;
+  missing_answer_terms?: string[];
   retrieved_sources: string[];
   retrieval_hit: boolean | null;
+  evidence_hit: boolean | null;
+  evidence_rank: number | null;
+  evidence_citation_pass: boolean | null;
   answer_terms_pass: boolean | null;
   refusal_pass: boolean | null;
   latency_ms: number;
 };
 type AgentSummary = {
   retrieval_hit_rate: number | null;
+  evidence_hit_rate: number | null;
+  evidence_citation_pass_rate: number | null;
   mean_reciprocal_rank: number | null;
   answer_terms_pass_rate: number | null;
   refusal_pass_rate: number | null;
   mean_latency_ms: number;
+  median_latency_ms?: number;
+  mean_answer_words?: number;
   results: EvaluationRow[];
 };
-type EvaluationReport = { cases: number; agents: Record<AgentName, AgentSummary> };
+type EvaluationReport = {
+  cases: number;
+  agents: Record<AgentName, AgentSummary>;
+  comparison?: { identical_answers: number; python_faster: number; rust_faster: number; ties: number };
+};
 
 const sampleCases = [
   { question: "How long are support application logs retained?", expected_sources: ["policy/logging"], expected_answer_terms: ["30 days"] },
@@ -190,23 +204,45 @@ export function Workbench() {
               </form>
               {report && <div className="report" aria-live="polite">
                 <div className="resultLabel">PAIRED EVALUATION · {report.cases} CASES PER AGENT</div>
+                {report.comparison && <p className="metricNote">
+                  <strong>{report.comparison.identical_answers} of {report.cases} answer pairs matched exactly.</strong>{" "}
+                  Rust was faster on {report.comparison.rust_faster}, Python on {report.comparison.python_faster}.
+                  {" "}{report.comparison.ties} tied to the millisecond.
+                </p>}
                 <div className="comparisonGrid">
                   {(["python", "rust"] as const).map((name) => <div className="agentCard" key={name}>
                     <div className="agentCardTitle"><span>{name === "python" ? "PY" : "RS"}</span><div><strong>{name === "python" ? "Python agent" : "Rust agent"}</strong><small>{name === "python" ? "LangGraph + LangChain" : "Axum + Ollama API"}</small></div></div>
-                    <div className="metricLine"><span>Answer terms</span><strong>{percentage(report.agents[name].answer_terms_pass_rate)}</strong></div>
+                    {report.agents[name].median_latency_ms != null && <div className="metricLine"><span>Median latency</span><strong>{report.agents[name].median_latency_ms} ms</strong></div>}
+                    <div className="metricLine"><span>Mean latency</span><strong>{report.agents[name].mean_latency_ms} ms</strong></div>
+                    {report.agents[name].mean_answer_words != null && <div className="metricLine"><span>Mean answer length</span><strong>{report.agents[name].mean_answer_words?.toFixed(1)} words</strong></div>}
+                    <div className="metricLine"><span>All expected terms present</span><strong>{percentage(report.agents[name].answer_terms_pass_rate)}</strong></div>
                     <div className="metricLine"><span>Retrieval hit</span><strong>{percentage(report.agents[name].retrieval_hit_rate)}</strong></div>
                     <div className="metricLine"><span>Mean reciprocal rank</span><strong>{report.agents[name].mean_reciprocal_rank?.toFixed(2) ?? "—"}</strong></div>
+                    {report.agents[name].evidence_hit_rate != null && <>
+                      <div className="metricLine"><span>Expected page retrieved</span><strong>{percentage(report.agents[name].evidence_hit_rate)}</strong></div>
+                      <div className="metricLine"><span>Expected page cited</span><strong>{percentage(report.agents[name].evidence_citation_pass_rate)}</strong></div>
+                    </>}
                     <div className="metricLine"><span>Refusal check</span><strong>{percentage(report.agents[name].refusal_pass_rate)}</strong></div>
-                    <div className="metricLine"><span>Mean latency</span><strong>{(report.agents[name].mean_latency_ms / 1000).toFixed(1)}s</strong></div>
                   </div>)}
                 </div>
-                <p className="metricNote">These benchmark checks are a starting point. Review each answer before deciding which runtime performs better.</p>
+                <p className="metricNote">The engines take turns going first. A warm model can favor the second answer. Check each pair for supporting evidence and missing details before judging quality by length.</p>
                 {report.agents.python.results.map((pythonRow, index) => {
                   const rustRow = report.agents.rust.results[index];
                   return <details key={`${pythonRow.question}-${index}`} className="caseItem">
                     <summary><span>{pythonRow.question}</span><span>Compare answers ↓</span></summary>
-                    <div className="pairedAnswers"><div><b>PYTHON</b><p>{pythonRow.answer}</p><small>{pythonRow.latency_ms} ms · {pythonRow.retrieved_sources.join(", ") || "no sources"}</small></div>
-                      <div><b>RUST</b><p>{rustRow.answer}</p><small>{rustRow.latency_ms} ms · {rustRow.retrieved_sources.join(", ") || "no sources"}</small></div></div>
+                    <div className="pairedAnswers">
+                      {([["PYTHON", pythonRow], ["RUST", rustRow]] as const).map(([label, row]) => <div key={label}>
+                        <b>{label}{row.ran_first != null && (row.ran_first ? " · FIRST" : " · SECOND")}</b>
+                        <p>{row.answer}</p>
+                        <small>{row.latency_ms} ms{row.answer_words != null && ` · ${row.answer_words} words`} · {row.retrieved_sources.join(", ") || "no sources"}</small>
+                        {!!row.missing_answer_terms?.length && <small>Missing terms · {row.missing_answer_terms.join(", ")}</small>}
+                        {row.refusal_pass != null && <small>{row.refusal_pass ? "Refusal check passed" : "Expected a refusal"}</small>}
+                        {row.evidence_hit != null && <p><small>
+                          {row.evidence_rank === null ? "Expected page absent" : `Expected page at rank ${row.evidence_rank}`}
+                          {" · "}{row.evidence_citation_pass ? "Citation check passed" : "Citation check failed"}
+                        </small></p>}
+                      </div>)}
+                    </div>
                   </details>;
                 })}
               </div>}

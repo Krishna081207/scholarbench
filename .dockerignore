@@ -1,0 +1,10 @@
+**
+!Dockerfile.backends
+!pyproject.toml
+!rag_eval/
+!rag_eval/*.py
+!rust-api/
+!rust-api/Cargo.toml
+!rust-api/Cargo.lock
+!rust-api/src/
+!rust-api/src/**

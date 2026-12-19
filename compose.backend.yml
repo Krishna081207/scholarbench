@@ -1,0 +1,75 @@
+services:
+  python-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backends
+      target: python-api
+    restart: unless-stopped
+    environment:
+      RUST_API_URL: http://rust-api:8080
+      OLLAMA_URL: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      SCHOLARBENCH_DB: /data/scholarbench.sqlite3
+    depends_on:
+      - rust-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - library:/data
+
+  rust-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backends
+      target: rust-api
+    restart: unless-stopped
+    environment:
+      BIND_ADDR: 0.0.0.0:8080
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      SCHOLARBENCH_WARMUP: ${SCHOLARBENCH_WARMUP:-1}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+    depends_on:
+      qdrant:
+        condition: service_started
+      ollama-models:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.1
+    restart: unless-stopped
+    volumes:
+      - vectors:/qdrant/storage
+
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - models:/root/.ollama
+
+  ollama-models:
+    image: ollama/ollama
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ['ollama pull "$$CHAT_MODEL" && ollama pull "$$EMBED_MODEL"']
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+
+volumes:
+  library:
+  vectors:
+  models:
