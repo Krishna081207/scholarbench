@@ -18,6 +18,17 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
   return <div className="research-heading"><h1>{title}</h1><p>{children}</p></div>;
 }
 
+// Each request retains the setters and version of the mode that started it.
+function useConversation() {
+  const [question, setQuestion] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [pendingQuestion, setPendingQuestion] = useState("");
+  const [askError, setAskError] = useState("");
+  const askVersion = useRef(0);
+  return { question, setQuestion, turns, setTurns, pendingQuestion, setPendingQuestion,
+    askError, setAskError, askVersion };
+}
+
 export function ResearchWorkspace() {
   const [mode, setMode] = useState<Mode>("Discover");
   const [papers, setPapers] = useState<Paper[]>([]);
@@ -36,19 +47,18 @@ export function ResearchWorkspace() {
   const [sort, setSort] = useState("relevance");
   const [results, setResults] = useState<Results>();
   const [agent, setAgent] = useState<Agent>("python");
-  const [question, setQuestion] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
   const [temporaryChat, setTemporaryChat] = useState(false);
-  const [pendingQuestion, setPendingQuestion] = useState("");
-  const [pendingAnswer, setPendingAnswer] = useState(false);
-  const [askError, setAskError] = useState("");
+  const regular = useConversation();
+  const temporary = useConversation();
+  const { question, setQuestion, turns, setTurns, pendingQuestion, setPendingQuestion,
+    askError, setAskError, askVersion } = temporaryChat ? temporary : regular;
+  const pendingAnswer = Boolean(pendingQuestion);
   const [synthesisTopic, setSynthesisTopic] = useState("");
   const [synthesis, setSynthesis] = useState<Turn>();
   const [synthesisError, setSynthesisError] = useState("");
   const [synthesizing, setSynthesizing] = useState(false);
   const [passage, setPassage] = useState<Passage>();
   const fileInput = useRef<HTMLInputElement>(null);
-  const askVersion = useRef(0);
   const synthesisVersion = useRef(0);
   const activeTurn = pendingAnswer ? undefined : turns.at(-1);
 
@@ -57,13 +67,12 @@ export function ResearchWorkspace() {
     setTurns([]);
     setQuestion("");
     setPendingQuestion("");
-    setPendingAnswer(false);
     setAskError("");
     setPassage(undefined);
   }
 
   function toggleTemporaryChat() {
-    clearChat();
+    setPassage(undefined);
     setTemporaryChat((current) => !current);
   }
 
@@ -198,7 +207,6 @@ export function ResearchWorkspace() {
     const value = question.trim();
     if (!value || !selectedCount || pendingAnswer) return;
     const version = ++askVersion.current;
-    setPendingAnswer(true);
     setPendingQuestion(value);
     setAskError("");
     try {
@@ -212,7 +220,6 @@ export function ResearchWorkspace() {
       if (version === askVersion.current) setAskError(describeError(error));
     } finally {
       if (version === askVersion.current) {
-        setPendingAnswer(false);
         setPendingQuestion("");
       }
     }
@@ -399,7 +406,7 @@ export function ResearchWorkspace() {
             <section className="research-panel research-stack">
               <div className="research-actions apart"><h2>Conversation</h2><button type="button" className="research-button secondary small" onClick={clearChat}>Clear chat</button>{agentField}</div>
               <label className="research-check"><input type="checkbox" checked={temporaryChat} onChange={toggleTemporaryChat} /> Temporary chat</label>
-              {temporaryChat && <p className="research-meta">Questions are independent of previous turns. Switching modes clears this conversation. The document library is still shared; this is not a private workspace.</p>}
+              {temporaryChat && <p className="research-meta">Each question stands alone. Switching modes keeps both drafts and conversations until you clear them or reload. The document library is still shared.</p>}
               {!turns.length && !pendingQuestion && <p className="research-meta">Ask about a finding, method, or claim in your selected papers.</p>}
               {!selectedCount && <button className="research-button secondary" onClick={() => go("Library")}>{libraryReady ? "Select papers" : "Add PDFs"}</button>}
               {turns.map((turn, index) => (
@@ -416,8 +423,8 @@ export function ResearchWorkspace() {
               {askError && <p role="alert" className="research-error">{askError}</p>}
               <form className="research-actions fill-input research-composer" onSubmit={ask}>
                 <label className="research-sr-only" htmlFor="research-question">Question</label>
-                <input id="research-question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1000}
-                  placeholder={turns.length ? "Ask a follow-up…" : "Ask a question…"} required />
+                <input id="research-question" value={question} disabled={pendingAnswer} onChange={(event) => setQuestion(event.target.value)} maxLength={1000}
+                  placeholder={temporaryChat ? "Ask an independent question…" : turns.length ? "Ask a follow-up…" : "Ask a question…"} required />
                 <button className="research-button" disabled={!selectedCount || pendingAnswer}>{pendingAnswer ? "Asking…" : "Send"}</button>
               </form>
             </section>
