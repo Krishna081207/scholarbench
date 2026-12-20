@@ -106,13 +106,15 @@ Retrying a completed saved request with the same ID can return just `done`. A co
 
 ### Web paper search
 
-**Discover → Open PDFs · OpenAlex** searches by topic or title for publications with a DOI and a PDF link on a supported host. Use **Open PDF** to inspect the source or **Add PDF to library** to save the citation and index the text. **Ask this paper** restricts the next question to that one PDF. Some repository copies are preprints.
+Under **Discover → Search filters → Search in**, choose **Free PDFs** to search OpenAlex for publications with a DOI and a PDF link on a supported host. Use **Open PDF** to inspect the source or **Add PDF to library** to save the citation and index the text. **Ask this paper** restricts the next question to that one PDF. Some repository copies are preprints.
+
+Choose **All subjects** to search Crossref across research fields or **My saved PDFs** to search inside up to 50 indexed PDFs in your library.
 
 **Save citation** keeps metadata only. For Crossref, Europe PMC, and existing library entries, use **Find & add PDF** to look up an accessible copy by DOI. The backend checks arXiv identifiers, OpenAlex, and Semantic Scholar. If lookup fails, the citation stays in your library. Follow the publication link or search by title and attach a PDF you can access. Chat uses the indexed pages, never the citation alone.
 
 The import endpoint is `POST /research/import?bookmark=<saved-paper-id>`. Include this route in any gateway allowlist. The backend resolves the DOI itself and checks HTTPS hosts on every redirect. Online imports use the same 20 MB, 300-page and extracted-text limits as local PDFs. Downloads happen on the Python server, so the Vercel request size limit only applies to manual uploads and files served through Vercel.
 
-Select **Web search · Europe PMC** under **Discover → Search in** to search life-science papers and preprints with DOIs. You can filter by publication year, sort by relevance or date, open the publication, and save its record to the local library. The search terms go to Europe PMC.
+Choose **Health & biology** to search Europe PMC for life science papers and preprints with DOIs. For all three online searches, you can filter by publication year and sort by **Best match** or **Newest first**.
 
 Install [Webcmd](https://github.com/agentrhq/webcmd) on the machine running the Python backend. Run `webcmd doctor` and `webcmd profile create scholarbench` as the same OS user that runs the backend. ScholarBench uses that profile for public, read-only searches and closes each search session when it finishes. The API accepts `provider=webcmd` on `GET /research/discover` with the existing `query`, `from_year`, and `sort` parameters.
 

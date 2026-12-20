@@ -13,7 +13,13 @@ import "./research.css";
 const modes = ["Discover", "Library", "Ask", "Sources", "Synthesize"] as const;
 const engineNames: Record<Agent, string> = { python: "LangGraph · Workflow", rust: "Rust · Direct" };
 type Mode = typeof modes[number];
-type SearchScope = "openalex" | "catalog" | "webcmd" | "library";
+const searchOptions = {
+  openalex: { label: "Free PDFs", hint: "Find papers on OpenAlex that you can read for free." },
+  catalog: { label: "All subjects", hint: "Search Crossref across all fields. Some papers require a subscription." },
+  webcmd: { label: "Health & biology", hint: "Search Europe PMC for medical and life science papers, including preprints." },
+  library: { label: "My saved PDFs", hint: "Search inside up to 50 PDFs that are ready to use in your library." },
+};
+type SearchScope = keyof typeof searchOptions;
 type Results = { scope: Exclude<SearchScope, "library">; papers: Publication[] } | { scope: "library"; hits: Hit[] };
 type ChatState = {
   question: string;
@@ -450,36 +456,36 @@ export function ResearchWorkspace({ pdfLimit }: { pdfLimit: { bytes: number; lab
           </form>
           <div className="research-columns discover-columns">
             <aside className="research-panel research-stack">
-              <h2>Refine results</h2>
+              <h2>Search filters</h2>
               <label className="research-field">Search in
-                <select form="paper-search" value={scope} onChange={(event) => { setScope(event.target.value as typeof scope); setResults(undefined); setSearchError(""); }} disabled={searchPending}>
-                  <option value="openalex">Open PDFs · OpenAlex</option>
-                  <option value="catalog">Crossref</option>
-                  <option value="webcmd">Web search · Europe PMC</option>
-                  <option value="library">My library</option>
+                <select form="paper-search" value={scope} aria-describedby="search-scope-hint" onChange={(event) => { setScope(event.target.value as typeof scope); setResults(undefined); setSearchError(""); }} disabled={searchPending}>
+                  {Object.entries(searchOptions).map(([value, option]) => (
+                    <option key={value} value={value}>{option.label}</option>
+                  ))}
                 </select>
               </label>
-              {scope !== "library" ? <>
+              <p className="research-meta" id="search-scope-hint">{searchOptions[scope].hint}</p>
+              {scope !== "library" && <>
                 <label className="research-field">Published since
                   <input form="paper-search" type="number" min={1600} max={new Date().getUTCFullYear()} value={year} onChange={(event) => setYear(event.target.value)} placeholder="Any year" />
                 </label>
                 <label className="research-field">Sort by
                   <select form="paper-search" value={sort} onChange={(event) => setSort(event.target.value)}>
-                    <option value="relevance">Relevance</option><option value="newest">Newest</option>
+                    <option value="relevance">Best match</option><option value="newest">Newest first</option>
                   </select>
                 </label>
-              </> : <p className="research-meta">Searches text in up to 50 indexed PDFs.</p>}
+              </>}
             </aside>
             <section className="research-stack" aria-label="Paper search results" aria-busy={searchPending}>
               {searchError && <p className="research-error" role="alert">{searchError}</p>}
               {results && <h2 aria-live="polite">{resultCount} {resultCount === 1 ? "paper" : "papers"} found</h2>}
               {!results && !searchPending && !searchError && <p className="research-meta">Search publications or find matching passages in PDFs you’ve uploaded.</p>}
               {results && resultCount === 0 && <p className="research-meta">{results.scope === "openalex"
-                ? "No matching PDFs from supported sources. Try Crossref or Europe PMC for more publications."
+                ? `No free PDFs found. Try “${searchOptions.catalog.label}” or “${searchOptions.webcmd.label}” under “Search in”.`
                 : "Try different search terms or add PDFs to your library."}</p>}
               {results && results.scope !== "library" && <>
                 <p className="research-meta">{results.scope === "openalex" ? "Open PDF links from OpenAlex · Some copies are preprints."
-                  : results.scope === "webcmd" ? "Europe PMC via Webcmd" : "Publication records from Crossref"}</p>
+                  : results.scope === "webcmd" ? "Papers from Europe PMC" : "Publication records from Crossref"}</p>
                 {results.papers.map((paper) => {
                   return <article className="research-panel research-stack" key={paper.doi}>
                     <h3>{paper.title}</h3>
