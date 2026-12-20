@@ -124,6 +124,16 @@ Protect the Python backend behind Cloudflare Access with a Service Auth policy. 
 
 Vercel Functions cap each request and response body at 4.5 MB, including PDF uploads and downloads through the preview. Web search through Europe PMC needs Webcmd configured on the machine running Python.
 
+#### Windows preview startup
+
+The existing Windows demo can use [the preview monitor](ops/preview.py) and [its gateway](ops/gateway.py) with a temporary Cloudflare tunnel. This setup is specific to the linked ScholarBench demo. Keep Vercel sign-in enabled. The gateway checks the shared service credential and limits routes to the Python API. A temporary tunnel does not provide the availability of an always-on host.
+
+Run [install-preview.ps1](ops/install-preview.ps1) with `-VercelEntry` pointing to the native `vercel.exe` and `-Team` set to the linked Vercel team. This requires the existing preview database, matching gateway secret, Qdrant data, Rust release build, Python virtual environment, Cloudflared, Ollama models and an authenticated Vercel CLI. Keep the preview data in `rust-api/target/scholarbench-preview` backed up before cleaning build artifacts. Qdrant stores the preview index under `%LOCALAPPDATA%\ScholarBench`.
+
+The installer creates **ScholarBench Preview** in the current user's Startup folder and starts the monitor. It checks local services every 30 seconds between recovery attempts. Cloudflared reconnects after brief outages. If the tunnel exits, a replacement address requires a production-only `PYTHON_API_URL` update and a rebuild of the live deployment. This can take several minutes and uses Vercel build quota. Working tree changes are never uploaded by the monitor.
+
+Check `rust-api/target/scholarbench-preview/monitor.log` for startup and recovery status. If Vercel login expires, sign back in with the CLI. To disable automatic startup, remove **ScholarBench Preview** from `shell:startup` and sign out of Windows. The site needs this user signed in and the PC awake and online.
+
 ### PDF retrieval
 
 PDFs are indexed as 120-word windows with 20 words of overlap, bounded by page. Ingestion adds a window beginning at a numbered table or figure caption when the regular windows lack that starting point. Re-upload the same PDF to add these windows to an existing index.
